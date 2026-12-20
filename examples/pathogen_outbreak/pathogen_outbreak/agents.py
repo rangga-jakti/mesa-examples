@@ -6,7 +6,6 @@ class Citizen(CellAgent):
         super().__init__(model)
 
         self.state = "healthy"
-        self.stage = 0
         self.compliant = self.random.random() < self.model.compliance_rate
 
     def step(self):
@@ -15,18 +14,6 @@ class Citizen(CellAgent):
         else:
             self.move()
 
-        if self.state == "infected":
-            self.stage += 1
-            if self.stage > 9:
-                chance_of_death = self.random.random()
-
-                if chance_of_death < 0.1:
-                    self.state = "dead"
-                    # self.remove()
-
-                else:
-                    self.state = "immune"
-
         if self.state == "healthy":
             neighbors = [
                 a for cell in self.cell.connections.values() for a in cell.agents
@@ -34,8 +21,18 @@ class Citizen(CellAgent):
             for i in neighbors:
                 if i.state == "infected":
                     if self.random.random() > 0.40:
-                        self.state = "infected"
+                        self.infect()
                     break
+
+    def infect(self):
+        self.state = "infected"
+        self.model.schedule_event(self.resolve_infection, after=10)
+
+    def resolve_infection(self):
+        if self.random.random() < 0.1:
+            self.state = "dead"
+        else:
+            self.state = "immune"
 
     def quarantine(self):
         if self.state != "dead":
